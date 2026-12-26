@@ -496,6 +496,15 @@ class CancelAndDuplicateTest(LinkTest):
         self.send(attempt=2)
         self.assertTrue(wait_for(lambda: any(p["attempt"] == 2 and p["state"] == "done" for p, _ in self.statuses())))
 
+    def test_task_with_a_non_integer_attempt_is_not_executed(self):
+        self.make_link()
+        for bad in ("1", 1.0, True, None):
+            self.send(sid="T-bad", attempt=bad)
+        self.send(sid="T-1")                       # a good task afterwards still runs
+        self.assertEqual(self.final()["state"], "done")
+        self.assertEqual(self.statuses("T-bad"), [])
+        self.assertEqual(len([c for c in self.robot.calls if c[0] in ("point", "station")]), 1, self.robot.calls)
+
     def test_garbage_does_not_break_the_link(self):
         self.make_link()
         self.deliver(self.link.task_topic, b"not json")
