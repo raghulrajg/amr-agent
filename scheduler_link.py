@@ -785,6 +785,12 @@ class SchedulerLink:
         if not isinstance(sid, str) or not isinstance(action, str):
             logger.error("Task without subtask_id/action: %r", task)
             return
+        if not isinstance(attempt, int) or isinstance(attempt, bool):
+            # the scheduler sends an int and the Central Reasoning Agent none (1). Anything else is
+            # outside the contract; a string such as "1" would never match the publisher's retry
+            # bookkeeping, so the task could run twice
+            logger.error("Task with a non-integer attempt (not executed): %r", task)
+            return
         key = (sid, attempt)
         base = {"subtask_id": sid, "attempt": attempt}
         with self._lock:
